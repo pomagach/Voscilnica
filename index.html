@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vesel božič 2026</title>
+<style>
+  :root {
+    --bg: #d9d4c7;
+    --card: #f2eee4;
+    --ink: #111111;
+    --red: #c92a2a;
+    --green: #1b4332;
+    --screen: #0d1317;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: 'Arial Black', 'Helvetica Neue', Impact, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  #snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .poster {
+    position: relative;
+    z-index: 2;
+    background: var(--card);
+    border: 4px solid var(--ink);
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 10px 10px 0px var(--ink);
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 4px solid var(--ink);
+    padding: 10px 16px;
+    font-size: 0.78rem;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  .hero-title {
+    padding: 18px 16px 14px;
+    border-bottom: 4px solid var(--ink);
+    background: var(--red);
+    color: var(--card);
+  }
+
+  h1 {
+    font-size: 3.1rem;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+  }
+
+  .tree-section {
+    background: var(--screen);
+    border-bottom: 4px solid var(--ink);
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .tree-tag {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 0.65rem;
+    padding: 3px 6px;
+    border: 2px solid var(--ink);
+    text-transform: uppercase;
+  }
+
+  canvas#tree-canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .copy-block {
+    padding: 20px 18px;
+    border-bottom: 4px solid var(--ink);
+    min-height: 118px;
+    display: flex;
+    align-items: center;
+  }
+
+  .copy-text {
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    transition: opacity 0.12s ease;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  .btn-brutal {
+    appearance: none;
+    background: var(--card);
+    color: var(--ink);
+    border: none;
+    border-right: 4px solid var(--ink);
+    padding: 14px 8px;
+    font-family: 'Arial Black', 'Helvetica Neue', Impact, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+    text-align: center;
+  }
+
+  .btn-brutal:last-child {
+    border-right: none;
+  }
+
+  .btn-brutal:hover {
+    background: var(--ink);
+    color: var(--card);
+  }
+
+  .btn-brutal:active {
+    background: var(--red);
+    color: var(--card);
+  }
+
+  .btn-brutal.on {
+    background: var(--green);
+    color: var(--card);
+  }
+
+  @media (max-width: 440px) {
+    h1 { font-size: 2.5rem; }
+    .copy-text { font-size: 1.08rem; }
+    .action-grid { grid-template-columns: 1fr; }
+    .btn-brutal {
+      border-right: none;
+      border-bottom: 3px solid var(--ink);
+    }
+    .btn-brutal:last-child { border-bottom: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+
+<div class="poster">
+  <div class="top-bar">
+    <span>SI // DEC 2026</span>
+    <span>8-BIT EDITION</span>
+  </div>
+
+  <div class="hero-title">
+    <h1>VESEL<br>BOŽIČ.</h1>
+  </div>
+
+  <div class="tree-section" id="tree-box" title="Klikni za menjavo lučk">
+    <span class="tree-tag" id="mode-badge">VALOVANJE</span>
+    <canvas id="tree-canvas" width="238" height="280"></canvas>
+  </div>
+
+  <div class="copy-block">
+    <p class="copy-text" id="greeting-text">
+      DOBER BOŽIČ, MIRNO GLAVO IN BREZ STRESA V LETU 2027.
+    </p>
+  </div>
+
+  <div class="action-grid">
+    <button class="btn-brutal" id="btn-mode" type="button">LUČKE</button>
+    <button class="btn-brutal" id="btn-wish" type="button">NASLEDNJA</button>
+    <button class="btn-brutal" id="btn-music" type="button">ZVOK: OFF</button>
+  </div>
+</div>
+
+<script>
+  const treeCanvas = document.getElementById('tree-canvas');
+  const ctx = treeCanvas.getContext('2d');
+  const PIXEL = 14;
+
+  const treeGrid = [
+    "........S........",
+    ".......SSS.......",
+    "........S........",
+    "........L........",
+    ".......GLG.......",
+    "......GRGLG......",
+    ".....GLGLBLG.....",
+    "......GGLGG......",
+    ".....GLGYGLG.....",
+    "....GGLGLGLGG....",
+    "...GRGLGLGLPGL...",
+    ".....GGLGLGG.....",
+    "....GLGBGLGLG....",
+    "...GGLGLYLGLGG...",
+    "..GLGRGLGLGLBLG..",
+    ".GGLGLGLPGLGLGLG.",
+    ".......TTT.......",
+    "..WOW..TTT..COC..",
+    "..OOO..TTT..OCO..",
+    "..WOW..TTT..COC.."
+  ];
+
+  const baseColors = {
+    'G': '#1b4332',
+    'L': '#2d6a4f',
+    'T': '#5c3c24',
+    'W': '#c92a2a',
+    'C': '#1864ab',
+    'O': '#fcc419'
+  };
+
+  const lightColors = {
+    'R': { off: '#4a1214', on: '#ff4d4d', glow: 'rgba(255, 77, 77, 0.7)' },
+    'B': { off: '#10344d', on: '#3bc9db', glow: 'rgba(59, 201, 219, 0.7)' },
+    'Y': { off: '#5c4112', on: '#ffd43b', glow: 'rgba(255, 212, 59, 0.75)' },
+    'P': { off: '#36194a', on: '#da77f2', glow: 'rgba(218, 119, 242, 0.7)' }
+  };
+
+  const modes = ['VALOVANJE', 'UTRIPANJE', 'DISKO', 'VSE PRIŽGANE'];
+  let modeIdx = 0;
+  let tick = 0;
+
+  function isLightOn(type, row, col, t) {
+    const mode = modes[modeIdx];
+    const phase = Math.floor(t / 13);
+
+    if (mode === 'VSE PRIŽGANE') return true;
+    if (mode === 'UTRIPANJE') {
+      const group = (type === 'R' || type === 'Y') ? 0 : 1;
+      return (phase % 2) === group;
+    }
+    if (mode === 'VALOVANJE') {
+      return ((row + phase) % 4) === 0 || ((row + phase) % 4) === 1;
+    }
+    if (mode === 'DISKO') {
+      const hash = (row * 7 + col * 13 + Math.floor(t / 7)) % 5;
+      return hash < 2;
+    }
+    return true;
+  }
+
+  function drawTree() {
+    ctx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+
+    for (let r = 0; r < treeGrid.length; r++) {
+      for (let c = 0; c < treeGrid[r].length; c++) {
+        const ch = treeGrid[r][c];
+        if (ch === '.') continue;
+
+        const x = c * PIXEL;
+        const y = r * PIXEL;
+
+        if (ch === 'S') {
+          const bright = Math.sin(tick * 0.14) > -0.2;
+          ctx.fillStyle = bright ? '#fff3bf' : '#fab005';
+          ctx.fillRect(x, y, PIXEL, PIXEL);
+        } else if (baseColors[ch]) {
+          ctx.fillStyle = baseColors[ch];
+          ctx.fillRect(x, y, PIXEL, PIXEL);
+        } else if (lightColors[ch]) {
+          const on = isLightOn(ch, r, c, tick);
+          ctx.fillStyle = on ? lightColors[ch].on : lightColors[ch].off;
+          ctx.fillRect(x + 2, y + 2, PIXEL - 4, PIXEL - 4);
+        }
+      }
+    }
+
+    ctx.save();
+    for (let r = 0; r < treeGrid.length; r++) {
+      for (let c = 0; c < treeGrid[r].length; c++) {
+        const ch = treeGrid[r][c];
+        const cx = c * PIXEL + PIXEL / 2;
+        const cy = r * PIXEL + PIXEL / 2;
+
+        if (ch === 'S') {
+          const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, 22);
+          grad.addColorStop(0, 'rgba(255, 243, 191, 0.65)');
+          grad.addColorStop(1, 'rgba(255, 243, 191, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (lightColors[ch] && isLightOn(ch, r, c, tick)) {
+          const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, 16);
+          grad.addColorStop(0, lightColors[ch].glow);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  const snowCanvas = document.getElementById('snow-canvas');
+  const sCtx = snowCanvas.getContext('2d');
+  let flakes = [];
+
+  function resizeSnow() {
+    snowCanvas.width = window.innerWidth;
+    snowCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeSnow);
+  resizeSnow();
+
+  for (let i = 0; i < 60; i++) {
+    flakes.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      size: Math.random() > 0.5 ? 4 : 3,
+      vy: 0.5 + Math.random() * 1.1,
+      vx: (Math.random() - 0.5) * 0.4
+    });
+  }
+
+  function updateSnow() {
+    sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+    sCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+
+    for (const f of flakes) {
+      f.y += f.vy;
+      f.x += f.vx;
+      if (f.y > snowCanvas.height) {
+        f.y = -4;
+        f.x = Math.random() * snowCanvas.width;
+      }
+      if (f.x > snowCanvas.width) f.x = 0;
+      if (f.x < 0) f.x = snowCanvas.width;
+      sCtx.fillRect(Math.floor(f.x), Math.floor(f.y), f.size, f.size);
+    }
+  }
+
+  function loop() {
+    tick++;
+    drawTree();
+    updateSnow();
+    requestAnimationFrame(loop);
+  }
+  loop();
+
+  const wishes = [
+    "DOBER BOŽIČ, MIRNO GLAVO IN BREZ STRESA V LETU 2027.",
+    "NAJ BO DECEMBERSKI ODDIH RES ODDIH. SREČNO NOVO LETO!",
+    "MANJ HITENJA, VEČ DOBRE DRUŽBE IN ZDRAVJA V 2027.",
+    "LEPE PRAZNIKE! NAJ SE NOVO LETO ZAČNE PO TVOJE.",
+    "HVALA ZA LETOŠNJE LETO. SE VIDIMO V 2027!"
+  ];
+  let wishIdx = 0;
+
+  const btnMode = document.getElementById('btn-mode');
+  const btnWish = document.getElementById('btn-wish');
+  const modeBadge = document.getElementById('mode-badge');
+  const treeBox = document.getElementById('tree-box');
+  const greetingText = document.getElementById('greeting-text');
+
+  function nextLightMode() {
+    modeIdx = (modeIdx + 1) % modes.length;
+    modeBadge.textContent = modes[modeIdx];
+  }
+
+  btnMode.addEventListener('click', nextLightMode);
+  treeBox.addEventListener('click', nextLightMode);
+
+  btnWish.addEventListener('click', () => {
+    wishIdx = (wishIdx + 1) % wishes.length;
+    greetingText.style.opacity = 0;
+    setTimeout(() => {
+      greetingText.textContent = wishes[wishIdx];
+      greetingText.style.opacity = 1;
+    }, 110);
+  });
+
+  const btnMusic = document.getElementById('btn-music');
+  let audioCtx = null;
+  let playing = false;
+  let timer = null;
+
+  const N = {
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00
+  };
+
+  const melody = [
+    [N.E4, 2], [N.E4, 2], [N.E4, 4],
+    [N.E4, 2], [N.E4, 2], [N.E4, 4],
+    [N.E4, 2], [N.G4, 2], [N.C4, 3], [N.D4, 1], [N.E4, 8],
+    [N.F4, 2], [N.F4, 2], [N.F4, 3], [N.F4, 1],
+    [N.F4, 2], [N.E4, 2], [N.E4, 2], [N.E4, 1], [N.E4, 1],
+    [N.E4, 2], [N.D4, 2], [N.D4, 2], [N.E4, 2], [N.D4, 4], [N.G4, 4]
+  ];
+
+  let noteIdx = 0;
+
+  function playTone(freq, dur) {
+    if (!audioCtx || !freq) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur * 0.9);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+
+  function stepMelody() {
+    if (!playing) return;
+    const [freq, beats] = melody[noteIdx];
+    const ms = beats * 155;
+    playTone(freq, ms / 1000);
+    noteIdx = (noteIdx + 1) % melody.length;
+    timer = setTimeout(stepMelody, ms);
+  }
+
+  btnMusic.addEventListener('click', () => {
+    if (!playing) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      playing = true;
+      noteIdx = 0;
+      btnMusic.textContent = 'ZVOK: ON';
+      btnMusic.classList.add('on');
+      stepMelody();
+    } else {
+      playing = false;
+      clearTimeout(timer);
+      btnMusic.textContent = 'ZVOK: OFF';
+      btnMusic.classList.remove('on');
+    }
+  });
+</script>
+</body>
+</html>
